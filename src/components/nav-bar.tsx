@@ -11,6 +11,8 @@ const links = [
   { href: "/#amenities", label: "Amenities" },
   { href: "/#location", label: "Location" },
   { href: "/contact", label: "Contact" },
+  { href: "/catalog", label: "Catalog" },
+
 ];
 
 export function NavBar() {
@@ -56,7 +58,7 @@ export function NavBar() {
             solid ? "text-stone-900" : "text-white"
           }`}
         >
-          Birym Valley Lodge
+         The Birym Valley Lodge
         </Link>
 
         {/* Desktop nav */}
@@ -124,6 +126,7 @@ export function NavBar() {
           >
             Book Now
           </Button>
+   
         </nav>
       </div>
     </header>
