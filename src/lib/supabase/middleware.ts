@@ -1,6 +1,6 @@
-// src/lib/supabase/middleware.ts
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isAdminEmail } from "@/lib/admin-emails";
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -24,17 +24,20 @@ export async function updateSession(request: NextRequest) {
     }
   );
 
-    const {
+  const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user && !request.nextUrl.pathname.startsWith("/admin/login")) {
+  const isAdmin = isAdminEmail(user?.email);
+  const path = request.nextUrl.pathname;
+
+  if (!isAdmin && !path.startsWith("/admin/login")) {
     const url = request.nextUrl.clone();
     url.pathname = "/admin/login";
     return NextResponse.redirect(url);
   }
 
-  if (user && request.nextUrl.pathname === "/admin/login") {
+  if (isAdmin && path === "/admin/login") {
     const url = request.nextUrl.clone();
     url.pathname = "/admin";
     return NextResponse.redirect(url);

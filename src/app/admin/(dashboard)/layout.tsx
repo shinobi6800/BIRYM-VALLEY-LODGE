@@ -1,7 +1,7 @@
-// src/app/admin/(dashboard)/layout.tsx
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { isAdminEmail } from "@/lib/admin-emails";
 import { logout } from "../actions";
 
 export default async function AdminLayout({
@@ -14,7 +14,7 @@ export default async function AdminLayout({
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) {
+  if (!user || !isAdminEmail(user.email)) {
     redirect("/admin/login");
   }
 
@@ -30,9 +30,7 @@ export default async function AdminLayout({
           </button>
         </form>
       </header>
-      <main className="mx-auto max-w-7xl px-6 py-10 sm:px-10">
-        {children}
-      </main>
+      <main className="mx-auto max-w-7xl px-6 py-10 sm:px-10">{children}</main>
     </div>
   );
 }

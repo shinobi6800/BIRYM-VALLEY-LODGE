@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
 // Hotel staff WhatsApp number, international format, no + or spaces
-const HOTEL_WHATSAPP_NUMBER = "05327558188";
+const HOTEL_WHATSAPP_NUMBER = "0244947044";
 
 export default function ContactPage() {
   const [name, setName] = useState("");
@@ -25,7 +25,7 @@ export default function ContactPage() {
     if (!canSend) return;
 
     const text = [
-      "New message from a Birym Valley Lodge website visitor",
+      "New message from a The Birym Valley Lodge website visitor",
       "",
       `Name: ${name}`,
       `Email: ${email}`,
