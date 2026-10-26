@@ -1,54 +1,50 @@
-// src/app/book/page.tsx
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Calendar } from "@/components/ui/calendar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { NavBar } from "@/components/nav-bar";
-import { SiteFooter } from "@/components/site-footer";
+import type { UnitTypeSummary } from "@/lib/units";
 import { createBooking } from "./actions";
 
-const unitOptions = [
-  {
-    value: "studio",
-    label: "Studio",
-    rate: 700,
-    blurb: "Compact & self-catering",
-  },
-  {
-    value: "one_bedroom",
-    label: "1 Bedroom",
-    rate: 950,
-    blurb: "Private bedroom & living space",
-  },
-  {
-    value: "two_bedroom",
-    label: "2 Bedroom",
-    rate: 1400,
-    blurb: "Room to spread out",
-  },
-];
+type DateRangeValue = { from: Date | undefined; to?: Date | undefined };
 
-export default function BookPage() {
-  const [range, setRange] = useState<{ from?: Date; to?: Date }>({});
-  const [unit, setUnit] = useState(unitOptions[0].value);
+// Local-date formatting (toISOString shifts the day for guests east of GMT)
+function toISODate(d: Date) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+export function BookingForm({
+  types,
+  initialUnit,
+}: {
+  types: UnitTypeSummary[];
+  initialUnit?: string;
+}) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const [range, setRange] = useState<DateRangeValue>({ from: undefined });
+  const [unit, setUnit] = useState(
+    types.find((t) => t.value === initialUnit)?.value ?? types[0]?.value ?? ""
+  );
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const selected = types.find((t) => t.value === unit);
+  const rate = selected?.rate ?? 0;
 
   const nights =
     range.from && range.to
       ? Math.max(
           1,
-          Math.round(
-            (range.to.getTime() - range.from.getTime()) / 86_400_000
-          )
+          Math.round((range.to.getTime() - range.from.getTime()) / 86_400_000)
         )
       : 0;
 
-  const selectedUnit = unitOptions.find((u) => u.value === unit)!;
-  const total = nights * selectedUnit.rate;
+  const total = nights * rate;
 
   const dateLabel =
     range.from && range.to
@@ -64,9 +60,8 @@ export default function BookPage() {
     setSubmitting(true);
 
     formData.set("unit_type", unit);
-    formData.set("check_in", range.from.toISOString().slice(0, 10));
-    formData.set("check_out", range.to.toISOString().slice(0, 10));
-    formData.set("total_amount", String(total));
+    formData.set("check_in", toISODate(range.from));
+    formData.set("check_out", toISODate(range.to));
 
     const result = await createBooking(formData);
 
@@ -83,47 +78,41 @@ export default function BookPage() {
       window.location.href = `/book/received?id=${result.pendingBookingId}`;
       return;
     }
+    setSubmitting(false);
+  }
+
+  if (types.length === 0) {
+    return (
+      <main className="mx-auto max-w-2xl px-6 py-24 text-center">
+        <p className="font-body text-stone-600">
+          No units are available to book right now. Please contact us directly.
+        </p>
+      </main>
+    );
   }
 
   return (
     <>
-      <NavBar />
-
-      {/* Slim title banner */}
-      <section className="relative flex h-[32vh] min-h-[220px] w-full items-end overflow-hidden sm:h-[38vh]">
-        <div className="absolute inset-0 bg-gradient-to-br from-stone-300 to-stone-400" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-        <div className="relative z-10 px-6 pb-10 sm:px-10 lg:px-16">
-          <span className="font-body text-xs uppercase tracking-[0.3em] text-white/80">
-            Reserve
-          </span>
-          <h1 className="font-display mt-2 text-3xl text-white sm:text-5xl">
-            Book your stay
-          </h1>
-        </div>
-      </section>
-
       <main className="mx-auto max-w-6xl px-6 py-16 pb-32 sm:px-10 sm:py-20 lg:px-16 lg:pb-20">
         <form
+          ref={formRef}
           action={handleSubmit}
           className="grid grid-cols-1 gap-14 lg:grid-cols-[1fr_360px] lg:gap-20"
         >
-          {/* LEFT — the actual flow */}
+          {/* LEFT: the flow */}
           <div className="flex flex-col gap-14">
             {/* Unit select */}
             <div>
-              <div className="mb-5 flex items-baseline justify-between">
-                <Label className="font-body text-xs uppercase tracking-[0.25em] text-stone-500">
-                  01 — Unit type
-                </Label>
-              </div>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                {unitOptions.map((opt) => (
+              <Label className="font-body mb-5 block text-xs uppercase tracking-[0.25em] text-stone-500">
+                01 — Unit type
+              </Label>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {types.map((opt) => (
                   <button
                     type="button"
                     key={opt.value}
                     onClick={() => setUnit(opt.value)}
-                    className={`group relative overflow-hidden border p-5 text-left transition-all duration-300 ${
+                    className={`border p-5 text-left transition-all duration-300 ${
                       unit === opt.value
                         ? "border-stone-900 bg-stone-900 text-white"
                         : "border-stone-200 text-stone-900 hover:border-stone-400"
@@ -144,7 +133,7 @@ export default function BookPage() {
                           : "border-stone-200 text-stone-900"
                       }`}
                     >
-                      GHS {opt.rate}
+                      GHS {opt.rate.toLocaleString()}
                       <span className="opacity-60"> / night</span>
                     </div>
                   </button>
@@ -161,7 +150,7 @@ export default function BookPage() {
                 <Calendar
                   mode="range"
                   selected={range}
-                  onSelect={(r) => setRange(r ?? {})}
+                  onSelect={(r) => setRange(r ?? { from: undefined })}
                   disabled={{ before: new Date() }}
                   numberOfMonths={1}
                   className="w-full min-w-[280px] rounded-none border border-stone-200 p-4 sm:min-w-0"
@@ -225,7 +214,7 @@ export default function BookPage() {
               <p className="font-body -mt-6 text-sm text-red-600">{error}</p>
             )}
 
-            {/* Desktop submit (mobile uses sticky bar instead) */}
+            {/* Desktop submit (mobile uses the sticky bar) */}
             <Button
               type="submit"
               disabled={submitting}
@@ -235,14 +224,14 @@ export default function BookPage() {
             </Button>
           </div>
 
-          {/* RIGHT — sticky summary (desktop only) */}
+          {/* RIGHT: sticky summary (desktop) */}
           <aside className="hidden lg:block">
             <div className="sticky top-32 border border-stone-200 p-8">
               <span className="font-body text-xs uppercase tracking-[0.25em] text-stone-500">
                 Summary
               </span>
               <h3 className="font-display mt-2 text-2xl text-stone-900">
-                {selectedUnit.label}
+                {selected?.label}
               </h3>
 
               <dl className="font-body mt-6 space-y-4 text-sm">
@@ -256,7 +245,9 @@ export default function BookPage() {
                 </div>
                 <div className="flex justify-between border-b border-stone-100 pb-4">
                   <dt className="text-stone-500">Rate</dt>
-                  <dd className="text-stone-900">GHS {selectedUnit.rate}</dd>
+                  <dd className="text-stone-900">
+                    GHS {rate.toLocaleString()}
+                  </dd>
                 </div>
               </dl>
 
@@ -282,21 +273,14 @@ export default function BookPage() {
           </div>
         </div>
         <Button
-          type="submit"
-          form="__book_form"
+          type="button"
           disabled={submitting}
-          onClick={(e) => {
-            e.preventDefault();
-            const formEl = document.querySelector("form");
-            formEl?.requestSubmit();
-          }}
+          onClick={() => formRef.current?.requestSubmit()}
           className="rounded-none bg-stone-900 px-8 py-6 font-body text-xs uppercase tracking-[0.2em] text-white hover:bg-stone-700"
         >
           {submitting ? "..." : "Book"}
         </Button>
       </div>
-
-      <SiteFooter />
     </>
   );
 }

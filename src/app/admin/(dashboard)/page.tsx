@@ -11,8 +11,8 @@ import {
   Repeat2,
 } from "lucide-react";
 import { createServiceClient } from "@/lib/supabase/service";
-import { addUnit } from "../actions";
-import { toggleUnitActive } from "../actions";
+import { addUnit, toggleUnitActive } from "../actions";
+import { UNIT_TYPES, UNIT_TYPE_LABELS } from "@/lib/units";
 import { ManualBookingDialog } from "@/components/admin/manual-booking-dialog";
 import { BookingStatusSelect } from "@/components/admin/booking-status-select";
 import { DepartureAlert } from "@/components/admin/departure-alert";
@@ -60,7 +60,9 @@ export default async function AdminDashboard() {
 
   const { data: bookingsData } = await supabase
     .from("bookings")
-    .select("*, customers(full_name, email, phone), units(name, unit_type, nightly_rate)")
+    .select(
+      "*, customers(full_name, email, phone), units(name, unit_type, nightly_rate, room_number)"
+    )
     .order("check_in", { ascending: true });
 
   const { data: unitsData } = await supabase
@@ -79,26 +81,29 @@ export default async function AdminDashboard() {
   const checkOutsToday = bookings.filter(
     (b) => b.check_out === today && b.status !== "cancelled"
   ).length;
-  const occupiedNow = bookings.filter(
+
+  const occupiedBookings = bookings.filter(
     (b) => b.status === "confirmed" && b.check_in <= today && b.check_out > today
-  ).length;
+  );
+  const occupiedNow = occupiedBookings.length;
+  const occupiedUnitIds = new Set(occupiedBookings.map((b) => b.unit_id));
+
   const revenueThisMonth = bookings
     .filter(
       (b) => b.status === "confirmed" && b.created_at?.slice(0, 7) === thisMonth
     )
     .reduce((sum, b) => sum + Number(b.total_amount), 0);
   const pendingCount = bookings.filter((b) => b.status === "pending").length;
-  const transactions = bookings.filter((b) => b.status === "confirmed" && b.paystack_ref);
+  const transactions = bookings.filter(
+    (b) => b.status === "confirmed" && b.paystack_ref
+  );
 
-  const unitTypeLabels: Record<string, string> = {
-    studio: "Studio",
-    one_bedroom: "1 Bedroom",
-    two_bedroom: "2 Bedroom",
-  };
-  const unitsByType = ["studio", "one_bedroom", "two_bedroom"].map((type) => ({
-    type,
-    label: unitTypeLabels[type],
-    items: units.filter((u) => u.unit_type === type),
+  const unitsByType = UNIT_TYPES.map((t) => ({
+    type: t.value,
+    label: t.label,
+    items: units
+      .filter((u) => u.unit_type === t.value)
+      .sort((a, b) => Number(a.room_number) - Number(b.room_number)),
   }));
 
   const departures = bookings.filter(
@@ -115,16 +120,18 @@ export default async function AdminDashboard() {
     ? (nightsList.reduce((a, c) => a + c, 0) / nightsList.length).toFixed(1)
     : "0";
 
-  // Popular units
+  // Popular unit types
   const unitTypeCounts: Record<string, number> = {};
   bookings.forEach((b) => {
     const type = b.units?.unit_type ?? "unknown";
     unitTypeCounts[type] = (unitTypeCounts[type] ?? 0) + 1;
   });
-  const popularUnitsData = Object.entries(unitTypeCounts).map(([type, count]) => ({
-    name: unitTypeLabels[type] ?? type,
-    bookings: count,
-  }));
+  const popularUnitsData = Object.entries(unitTypeCounts).map(
+    ([type, count]) => ({
+      name: UNIT_TYPE_LABELS[type] ?? type,
+      bookings: count,
+    })
+  );
 
   // Bookings over time, bucketed by week / month / year
   function bucketKey(dateStr: string, granularity: "week" | "month" | "year") {
@@ -153,7 +160,7 @@ export default async function AdminDashboard() {
   const monthlySeries = buildSeries("month");
   const yearlySeries = buildSeries("year");
 
-  // Returning customers — matched by email + phone
+  // Returning customers, matched by email + phone
   const customerCounts: Record<string, number> = {};
   bookings.forEach((b) => {
     if (!b.customers) return;
@@ -169,7 +176,11 @@ export default async function AdminDashboard() {
       {/* Stats */}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <StatCard label="Check-ins today" value={checkInsToday} icon={DoorOpen} />
-        <StatCard label="Check-outs today" value={checkOutsToday} icon={CheckOutIcon} />
+        <StatCard
+          label="Check-outs today"
+          value={checkOutsToday}
+          icon={CheckOutIcon}
+        />
         <StatCard
           label="Occupied now"
           value={`${occupiedNow} / ${units.filter((u) => u.is_active).length}`}
@@ -256,7 +267,7 @@ export default async function AdminDashboard() {
                     <div className="text-stone-400">{b.customers?.phone}</div>
                   </td>
                   <td className="px-5 py-3.5 text-stone-600">
-                    {b.units?.name ?? unitTypeLabels[b.units?.unit_type]}
+                    {b.units?.name ?? "—"}
                   </td>
                   <td className="px-5 py-3.5 text-stone-600">
                     {formatDate(b.check_in)}
@@ -274,7 +285,10 @@ export default async function AdminDashboard() {
               ))}
               {bookings.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-5 py-10 text-center text-stone-400">
+                  <td
+                    colSpan={7}
+                    className="px-5 py-10 text-center text-stone-400"
+                  >
                     No bookings yet.
                   </td>
                 </tr>
@@ -284,7 +298,7 @@ export default async function AdminDashboard() {
         </div>
       </section>
 
-            {/* Transactions */}
+      {/* Transactions */}
       <section>
         <h2 className="mb-5 text-lg font-semibold text-stone-900">
           Transactions
@@ -333,7 +347,10 @@ export default async function AdminDashboard() {
               ))}
               {transactions.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-5 py-10 text-center text-stone-400">
+                  <td
+                    colSpan={7}
+                    className="px-5 py-10 text-center text-stone-400"
+                  >
                     No paid transactions yet.
                   </td>
                 </tr>
@@ -342,12 +359,13 @@ export default async function AdminDashboard() {
           </table>
         </div>
       </section>
+
       {/* Unit inventory */}
       <section>
         <h2 className="mb-5 text-lg font-semibold text-stone-900">
           Unit inventory
         </h2>
-        <div className="grid gap-6 sm:grid-cols-3">
+        <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
           {unitsByType.map((group) => (
             <div
               key={group.type}
@@ -361,35 +379,46 @@ export default async function AdminDashboard() {
                   {group.items.filter((u) => u.is_active).length} active
                 </span>
               </div>
-              <ul className="flex flex-col gap-2">
+
+              <ul className="flex flex-col gap-2.5">
                 {group.items.map((u) => (
                   <li
                     key={u.id}
                     className="flex items-center justify-between text-sm"
                   >
                     <span
-                      className={
+                      className={`flex items-center gap-2 ${
                         u.is_active
                           ? "text-stone-800"
                           : "text-stone-400 line-through"
-                      }
+                      }`}
                     >
-                      {u.name}
+                      Room {u.room_number}
+                      {occupiedUnitIds.has(u.id) && (
+                        <span className="rounded-full bg-green-50 px-2 py-0.5 text-[10px] font-medium text-green-700 no-underline">
+                          Occupied
+                        </span>
+                      )}
                     </span>
-                    <form
-                      action={async () => {
-                        "use server";
-                        await toggleUnitActive(u.id, !u.is_active);
-                      }}
-                    >
-                      <button className="text-xs font-medium text-stone-500 hover:text-stone-900">
-                        {u.is_active ? "Deactivate" : "Activate"}
-                      </button>
-                    </form>
+                    <span className="flex items-center gap-3">
+                      <span className="text-xs text-stone-400">
+                        GHS {Number(u.nightly_rate).toLocaleString()}
+                      </span>
+                      <form
+                        action={async () => {
+                          "use server";
+                          await toggleUnitActive(u.id, !u.is_active);
+                        }}
+                      >
+                        <button className="text-xs font-medium text-stone-500 hover:text-stone-900">
+                          {u.is_active ? "Deactivate" : "Activate"}
+                        </button>
+                      </form>
+                    </span>
                   </li>
                 ))}
                 {group.items.length === 0 && (
-                  <li className="text-sm text-stone-400">No units yet.</li>
+                  <li className="text-sm text-stone-400">No rooms yet.</li>
                 )}
               </ul>
 
@@ -399,8 +428,8 @@ export default async function AdminDashboard() {
               >
                 <input type="hidden" name="unit_type" value={group.type} />
                 <input
-                  name="name"
-                  placeholder={`e.g. ${group.label} ${group.items.length + 1}`}
+                  name="room_number"
+                  placeholder="Room number"
                   required
                   className="rounded-lg border border-stone-200 px-3 py-2 text-sm outline-none focus:border-stone-400"
                 />
@@ -408,11 +437,12 @@ export default async function AdminDashboard() {
                   name="nightly_rate"
                   type="number"
                   placeholder="Rate (GHS)"
+                  defaultValue={group.items[0]?.nightly_rate ?? undefined}
                   required
                   className="rounded-lg border border-stone-200 px-3 py-2 text-sm outline-none focus:border-stone-400"
                 />
                 <button className="rounded-lg bg-stone-900 py-2 text-xs font-medium text-white hover:bg-stone-700">
-                  Add unit
+                  Add room
                 </button>
               </form>
             </div>

@@ -72,8 +72,8 @@ export default function Home() {
             Choose your space
           </h2>
           <p className="font-body mt-4 text-stone-500">
-            Every unit is self-catering and fully furnished, from a night to
-            an extended stay.
+            Choose from Classic, Deluxe and Executive studios, or a one or two
+            bedroom unit.
           </p>
         </div>
 
@@ -88,7 +88,7 @@ export default function Home() {
               Amenities
             </span>
             <h2 className="font-display mt-3 text-3xl text-stone-900 sm:text-4xl">
-              Everything you need .
+              Everything you need.
             </h2>
           </div>
           <div className="grid grid-cols-2 gap-10 sm:grid-cols-4">
