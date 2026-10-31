@@ -64,7 +64,7 @@ export function UnitCarouselClient({ types }: { types: UnitTypeSummary[] }) {
             </div>
 
             <div className="mt-5 flex flex-col gap-1">
-              <h3 className="font-display text-xl text-stone-900">{t.label}</h3>
+              <h3 className="font-display text-2xl font-medium text-stone-900">{t.label}</h3>
               <p className="font-body text-sm text-stone-900">
                 From{" "}
                 <span className="font-medium">

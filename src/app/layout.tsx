@@ -1,15 +1,15 @@
-// src/app/layout.tsx
 import type { Metadata } from "next";
-import { Fraunces, Inter } from "next/font/google";
+import { Cormorant_Garamond, DM_Sans } from "next/font/google";
 import "./globals.css";
 
-const fraunces = Fraunces({
+const display = Cormorant_Garamond({
   variable: "--font-display",
   subsets: ["latin"],
   weight: ["400", "500", "600"],
+  style: ["normal", "italic"],
 });
 
-const inter = Inter({
+const body = DM_Sans({
   variable: "--font-body",
   subsets: ["latin"],
 });
@@ -17,7 +17,7 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: "Birym Valley Lodge | Akim Oda",
   description:
-    "Studio, 1-Bedroom & 2-Bedroom apartments in Akim Oda. Everyday life, but make it luxury.",
+    "Classic, Deluxe and Executive studios, plus one and two bedroom units in Akim Oda. Everyday life, but make it luxury.",
 };
 
 export default function RootLayout({
@@ -25,7 +25,9 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body className={`${fraunces.variable} ${inter.variable} antialiased font-body`}>
+      <body
+        className={`${display.variable} ${body.variable} antialiased font-body`}
+      >
         {children}
       </body>
     </html>

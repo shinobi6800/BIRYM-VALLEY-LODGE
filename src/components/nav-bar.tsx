@@ -54,7 +54,7 @@ export function NavBar() {
         <Link
           href="/"
           onClick={() => setOpen(false)}
-          className={`font-display text-sm tracking-wide transition-colors sm:text-lg ${
+          className={`font-display text-base font-semibold tracking-wide transition-colors sm:text-xl ${
             solid ? "text-stone-900" : "text-white"
           }`}
         >
