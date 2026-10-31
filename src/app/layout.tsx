@@ -15,7 +15,7 @@ const body = DM_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Birym Valley Lodge | Akim Oda",
+  title: "The Birym Valley Lodge | Akim Oda",
   description:
     "Classic, Deluxe and Executive studios, plus one and two bedroom units in Akim Oda. Everyday life, but make it luxury.",
 };
